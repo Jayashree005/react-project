@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Art Supply Cost Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Sample art supplies data
+        const artSupplies = [
+            { id: 1, name: "Acrylic Paint Tube", price: 8.99, category: "paint" },
+            { id: 2, name: "Watercolor Set", price: 24.99, category: "paint" },
+            { id: 3, name: "Oil Paint Tube", price: 12.99, category: "paint" },
+            { id: 4, name: "Canvas Board", price: 9.99, category: "surface" },
+            { id: 5, name: "Watercolor Paper Pad", price: 15.99, category: "surface" },
+            { id: 6, name: "Sketchbook", price: 12.99, category: "surface" },
+            { id: 7, name: "Brushes Set", price: 18.99, category: "tools" },
+            { id: 8, name: "Palette Knives", price: 14.99, category: "tools" },
+            { id: 9, name: "Easel", price: 89.99, category: "tools" },
+            { id: 10, name: "Pencil Set", price: 16.99, category: "drawing" },
+            { id: 11, name: "Charcoal Sticks", price: 11.99, category: "drawing" },
+            { id: 12, name: "Pastel Set", price: 22.99, category: "drawing" }
+        ];
+
+        const ArtSupplyCalculator = () => {
+            const [cart, setCart] = useState([]);
+            const [supplies] = useState(artSupplies);
+            const [taxRate, setTaxRate] = useState(8.5);
+            const [discount, setDiscount] = useState(0);
+
+            // Calculate subtotal
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            // Calculate tax
+            const tax = (subtotal * taxRate) / 100;
+            
+            // Calculate total after discount
+            const total = subtotal + tax - discount;
+
+            // Add item to cart
+            const addToCart = (item) => {
+                setCart(prevCart => {
+                    const existingItem = prevCart.find(cartItem => cartItem.id === item.id);
+                    if (existingItem) {
+                        return prevCart.map(cartItem =>
+                            cartItem.id === item.id
+                                ? { ...cartItem, quantity: cartItem.quantity + 1 }
+                                : cartItem
+                        );
+                    } else {
+                        return [...prevCart, { ...item, quantity: 1 }];
+                    }
+                });
+            };
+
+            // Update item quantity
+            const updateQuantity = (id, quantity) => {
+                if (quantity <= 0) {
+                    removeFromCart(id);
+                    return;
+                }
+                setCart(prevCart =>
+                    prevCart.map(item =>
+                        item.id === id ? { ...item, quantity } : item
+                    )
+                );
+            };
+
+            // Remove item from cart
+            const removeFromCart = (id) => {
+                setCart(prevCart => prevCart.filter(item => item.id !== id));
+            };
+
+            // Clear cart
+            const clearCart = () => {
+                setCart([]);
+                setDiscount(0);
+            };
+
+            // Group supplies by category
+            const suppliesByCategory = supplies.reduce((categories, item) => {
+                if (!categories[item.category]) {
+                    categories[item.category] = [];
+                }
+                categories[item.category].push(item);
+                return categories;
+            }, {});
+
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white py-4 shadow-md">
+                        <div className="container mx-auto px-4">
+                            <h1 className="text-2xl font-bold">Art Supply Cost Calculator</h1>
+                            <p className="text-blue-100">Plan and calculate your art project costs</p>
+                        </div>
+                    </header>
+
+                    <div className="container mx-auto px-4 py-8 grid md:grid-cols-3 gap-8">
+                        {/* Supplies List */}
+                        <div className="md:col-span-2">
+                            <h2 className="text-xl font-semibold mb-4 text-gray-800">Art Supplies</h2>
+                            <div className="grid gap-4">
+                                {Object.entries(suppliesByCategory).map(([category, items]) => (
+                                    <div key={category} className="bg-white rounded-lg shadow p-4">
+                                        <h3 className="text-lg font-medium mb-3 text-gray-700 capitalize">
+                                            {category} Supplies
+                                        </h3>
+                                        <div className="grid md:grid-cols-2 gap-3">
+                                            {items.map(item => (
+                                                <div key={item.id} className="flex items-center justify-between p-3 border border-gray-200 rounded">
+                                                    <div>
+                                                        <h4 className="font-medium">{item.name}</h4>
+                                                        <p className="text-green-600 font-semibold">${item.price.toFixed(2)}</p>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => addToCart(item)}
+                                                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded transition"
+                                                    >
+                                                        Add to Cart
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Cart */}
+                        <div className="bg-white rounded-lg shadow p-6 h-fit sticky top-4">
+                            <h2 className="text-xl font-semibold mb-4 text-gray-800">Your Cart</h2>
+                            
+                            {cart.length === 0 ? (
+                                <p className="text-gray-500 py-4">Your cart is empty. Add some supplies!</p>
+                            ) : (
+                                <>
+                                    <div className="space-y-3 mb-4">
+                                        {cart.map(item => (
+                                            <div key={item.id} className="flex items-center justify-between p-2 border-b">
+                                                <div className="flex-1">
+                                                    <h4 className="font-medium">{item.name}</h4>
+                                                    <p className="text-gray-500">${item.price.toFixed(2)} each</p>
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                    <button
+                                                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                        className="w-6 h-6 flex items-center justify-center bg-gray-200 rounded"
+                                                    >
+                                                        -
+                                                    </button>
+                                                    <span className="w-8 text-center">{item.quantity}</span>
+                                                    <button
+                                                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                        className="w-6 h-6 flex items-center justify-center bg-gray-200 rounded"
+                                                    >
+                                                        +
+                                                    </button>
+                                                </div>
+                                                <div className="w-20 text-right font-medium">
+                                                    ${(item.price * item.quantity).toFixed(2)}
+                                                </div>
+                                                <button
+                                                    onClick={() => removeFromCart(item.id)}
+                                                    className="ml-2 text-red-500 hover:text-red-700"
+                                                >
+                                                    ×
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <div className="space-y-2 pt-4 border-t">
+                                        <div className="flex justify-between">
+                                            <span>Subtotal:</span>
+                                            <span className="font-medium">${subtotal.toFixed(2)}</span>
+                                        </div>
+                                        
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <label className="block text-sm text-gray-600">Tax Rate (%)</label>
+                                                <input
+                                                    type="number"
+                                                    value={taxRate}
+                                                    onChange={(e) => setTaxRate(parseFloat(e.target.value) || 0)}
+                                                    className="w-20 p-1 border rounded"
+                                                    min="0"
+                                                    max="30"
+                                                    step="0.1"
+                                                />
+                                            </div>
+                                            <span className="font-medium">${tax.toFixed(2)}</span>
+                                        </div>
+                                        
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <label className="block text-sm text-gray-600">Discount</label>
+                                                <input
+                                                    type="number"
+                                                    value={discount}
+                                                    onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                                                    className="w-20 p-1 border rounded"
+                                                    min="0"
+                                                    step="0.01"
+                                                />
+                                            </div>
+                                            <span className="font-medium text-red-600">-${discount.toFixed(2)}</span>
+                                        </div>
+                                        
+                                        <div className="flex justify-between pt-2 border-t font-bold text-lg">
+                                            <span>Total:</span>
+                                            <span>${total.toFixed(2)}</span>
+                                        </div>
+                                        
+                                        <div className="pt-4">
+                                            <button
+                                                onClick={clearCart}
+                                                className="w-full bg-red-500 hover:bg-red-600 text-white py-2 rounded transition"
+                                            >
+                                                Clear Cart
+                                            </button>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ArtSupplyCalculator />);
+    </script>
+</body>
+</html>
